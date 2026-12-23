@@ -27,45 +27,45 @@
     <div class="card">Total Items<strong id="total">-</strong></div>
     <div class="card">Low Stock<strong id="low">-</strong></div>
     <div class="card">Expiring Soon (90 days)<strong id="expiring">-</strong></div>
-    <div class="card">Emergency Requests<strong id="emergency">-</strong></div>
+    <div class="card">Emergency Requests (this device)<strong id="emergency">-</strong></div>
   </div>
   <h2>Main Sections</h2>
   <div class="grid">
     <button class="card" onclick="location.href='warehouse.html'">Central Warehouse</button>
     <button class="card" onclick="document.getElementById('message').textContent='Hospital Departments is under construction'">Hospital Departments</button>
-    <button class="card" onclick="location.href='warehouse.html'">Stock In / Out</button>
+    <button class="card" onclick="document.getElementById('message').textContent='Stock In / Out will return after login is added'">Stock In / Out</button>
     <button class="card" onclick="location.href='requests.html'">Replenishment Requests</button>
   </div>
   <p id="message"></p>
 </main>
 <script>
-  const defaults = [
-    ["Surgical Gloves (box)", 250, 100, "2028-03-01"],
-    ["Syringes 5 ml", 80, 200, "2027-11-15"],
-    ["Face Masks (box)", 40, 50, "2027-08-30"],
-    ["IV Cannula 20G", 500, 150, "2028-01-20"],
-    ["Gauze Pads (pack)", 300, 100, "2027-02-10"]
-  ];
+  const URL_BASE = "https://gewvbdfqtzspylkvgton.supabase.co";
+  const KEY = "sb_publishable_CHkDnKY-jxkMXmQHLQRJjA_eOAG-KJ1";
 
-  function read(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) || fallback;
-    } catch (e) {
-      return fallback;
-    }
+  function set(id, value) {
+    document.getElementById(id).textContent = value;
   }
 
-  function showStats() {
-    const items = read("shiItems", defaults);
-    const requests = read("shiRequests", []);
-    const limit = Date.now() + 90 * 24 * 60 * 60 * 1000;
-    document.getElementById("total").textContent = items.length;
-    document.getElementById("low").textContent =
-      items.filter(function (i) { return i[1] <= i[2]; }).length;
-    document.getElementById("expiring").textContent =
-      items.filter(function (i) { return new Date(i[3]).getTime() <= limit; }).length;
-    document.getElementById("emergency").textContent =
-      requests.filter(function (r) { return r.urgent; }).length;
+  async function showStats() {
+    try {
+      const requests = JSON.parse(localStorage.getItem("shiRequests")) || [];
+      set("emergency", requests.filter(function (r) { return r.urgent; }).length);
+    } catch (e) {
+      set("emergency", 0);
+    }
+    try {
+      const response = await fetch(URL_BASE + "/rest/v1/items?select=*", {
+        headers: { apikey: KEY }
+      });
+      if (!response.ok) throw new Error("Error " + response.status);
+      const items = await response.json();
+      const limit = Date.now() + 90 * 24 * 60 * 60 * 1000;
+      set("total", items.length);
+      set("low", items.filter(function (i) { return i.quantity <= i.minimum; }).length);
+      set("expiring", items.filter(function (i) { return new Date(i.expiry).getTime() <= limit; }).length);
+    } catch (error) {
+      set("message", "Could not load data: " + error.message);
+    }
   }
   window.addEventListener("pageshow", showStats);
 </script>
