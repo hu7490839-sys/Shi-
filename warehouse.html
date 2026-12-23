@@ -9,6 +9,7 @@
   header { background: #0b6e75; color: white; padding: 24px; }
   header a { color: white; }
   main { max-width: 900px; margin: auto; padding: 20px; overflow-x: auto; }
+  select, input, button { font-size: 17px; padding: 10px; margin: 0 6px 10px 0; }
   table { width: 100%; border-collapse: collapse; background: white; }
   th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dde8ea; }
   .low { background: #fde2e2; color: #a11212; font-weight: bold; }
@@ -20,7 +21,19 @@
   <h1>Central Warehouse</h1>
 </header>
 <main>
-  <p id="message">Loading...</p>
+  <div id="loginBox">
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Log In</button>
+  </div>
+  <div id="stockBox" hidden>
+    <select id="item"></select>
+    <input id="amount" type="number" min="1" placeholder="Quantity">
+    <button onclick="move(1)">Stock In</button>
+    <button onclick="move(-1)">Stock Out</button>
+    <button onclick="logout()">Log Out</button>
+  </div>
+  <p id="message"></p>
   <table>
     <thead>
       <tr><th>Item</th><th>Quantity</th><th>Minimum</th><th>Expiry Date</th></tr>
@@ -31,27 +44,109 @@
 <script>
   const URL_BASE = "https://gewvbdfqtzspylkvgton.supabase.co";
   const KEY = "sb_publishable_CHkDnKY-jxkMXmQHLQRJjA_eOAG-KJ1";
+  let token = null;
+  try { token = sessionStorage.getItem("shiToken"); } catch (e) {}
+
+  function el(id) { return document.getElementById(id); }
+  function say(text) { el("message").textContent = text; }
+
+  function headers() {
+    const h = { apikey: KEY, "Content-Type": "application/json" };
+    if (token) h.Authorization = "Bearer " + token;
+    return h;
+  }
+
+  function setToken(value) {
+    token = value;
+    try {
+      if (value) sessionStorage.setItem("shiToken", value);
+      else sessionStorage.removeItem("shiToken");
+    } catch (e) {}
+    el("loginBox").hidden = !!value;
+    el("stockBox").hidden = !value;
+  }
 
   async function load() {
-    const message = document.getElementById("message");
     try {
-      const response = await fetch(URL_BASE + "/rest/v1/items?select=*&order=id", {
-        headers: { apikey: KEY }
-      });
+      const response = await fetch(URL_BASE + "/rest/v1/items?select=*&order=id", { headers: headers() });
+      if (response.status === 401 && token) {
+        setToken(null);
+        say("Please log in again.");
+        return load();
+      }
       if (!response.ok) throw new Error("Error " + response.status);
       const items = await response.json();
+      const chosen = el("item").value;
+      el("rows").textContent = "";
+      el("item").textContent = "";
       items.forEach(function (item) {
-        const row = document.getElementById("rows").insertRow();
-        [item.name, item.quantity, item.minimum, item.expiry].forEach(function (value) {
-          row.insertCell().textContent = value;
+        const row = el("rows").insertRow();
+        [item.name, item.quantity, item.minimum, item.expiry].forEach(function (v) {
+          row.insertCell().textContent = v;
         });
         if (item.quantity <= item.minimum) row.className = "low";
+        el("item").add(new Option(item.name, item.id));
       });
-      message.textContent = "Loaded " + items.length + " items from the database.";
+      if (chosen) el("item").value = chosen;
     } catch (error) {
-      message.textContent = "Could not load: " + error.message;
+      say("Could not load: " + error.message);
     }
   }
+
+  async function login() {
+    say("Logging in...");
+    try {
+      const response = await fetch(URL_BASE + "/auth/v1/token?grant_type=password", {
+        method: "POST",
+        headers: { apikey: KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: el("email").value.trim(), password: el("password").value })
+      });
+      if (!response.ok) { say("Wrong email or password."); return; }
+      const data = await response.json();
+      el("password").value = "";
+      setToken(data.access_token);
+      say("Logged in.");
+      load();
+    } catch (error) {
+      say("No connection.");
+    }
+  }
+
+  function logout() {
+    setToken(null);
+    say("Logged out.");
+  }
+
+  async function move(direction) {
+    const amount = Number(el("amount").value);
+    if (!Number.isInteger(amount) || amount <= 0) {
+      say("Enter a whole number above 0.");
+      return;
+    }
+    try {
+      const response = await fetch(URL_BASE + "/rest/v1/rpc/move_stock", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ item_id: Number(el("item").value), change: direction * amount })
+      });
+      if (response.status === 401) {
+        setToken(null);
+        say("Please log in again.");
+        return;
+      }
+      if (!response.ok) {
+        say(direction < 0 ? "Failed. Check that there is enough stock." : "Update failed.");
+        return;
+      }
+      el("amount").value = "";
+      say("Stock updated.");
+      load();
+    } catch (error) {
+      say("No connection.");
+    }
+  }
+
+  setToken(token);
   load();
 </script>
 </body>
