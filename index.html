@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SHI - المخزون الذكي للمستشفى</title>
+<title>SHI - Smart Hospital Inventory</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, Tahoma, sans-serif; background: #f2f6f8; color: #17313b; }
+  body { font-family: -apple-system, Arial, sans-serif; background: #f2f6f8; color: #17313b; }
   header { background: #0b6e75; color: white; padding: 24px; }
   main { max-width: 900px; margin: auto; padding: 20px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 14px 0 28px; }
@@ -19,22 +19,22 @@
 <body>
 <header>
   <h1>SHI</h1>
-  <p>نظام المخزون الذكي للمستشفى</p>
+  <p>Smart Hospital Inventory</p>
 </header>
 <main>
-  <h2>نظرة عامة (بيانات تجريبية)</h2>
+  <h2>Overview (Demo Data)</h2>
   <div class="grid">
-    <div class="card">إجمالي الأصناف<strong>120</strong></div>
-    <div class="card">مخزون منخفض<strong>8</strong></div>
-    <div class="card">قرب انتهاء الصلاحية<strong>5</strong></div>
-    <div class="card">طلبات طارئة<strong>2</strong></div>
+    <div class="card">Total Items<strong>120</strong></div>
+    <div class="card">Low Stock<strong>8</strong></div>
+    <div class="card">Expiring Soon<strong>5</strong></div>
+    <div class="card">Emergency Requests<strong>2</strong></div>
   </div>
-  <h2>الأقسام الرئيسية</h2>
+  <h2>Main Sections</h2>
   <div class="grid">
-    <button class="card">المستودع المركزي</button>
-    <button class="card">أقسام المستشفى</button>
-    <button class="card">إدخال وصرف المخزون</button>
-    <button class="card">طلبات التزويد</button>
+    <button class="card">Central Warehouse</button>
+    <button class="card">Hospital Departments</button>
+    <button class="card">Stock In / Out</button>
+    <button class="card">Replenishment Requests</button>
   </div>
   <p id="message"></p>
 </main>
@@ -42,7 +42,7 @@
   document.querySelectorAll("button").forEach(function (btn) {
     btn.addEventListener("click", function () {
       document.getElementById("message").textContent =
-        "قسم " + btn.textContent + " قيد الإنشاء";
+        btn.textContent + " is under construction";
     });
   });
 </script>
