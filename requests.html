@@ -21,22 +21,25 @@
   <h1>Replenishment Requests</h1>
 </header>
 <main>
-  <select id="dept">
-    <option>Emergency Room</option>
-    <option>ICU</option>
-    <option>Surgery</option>
-    <option>Pediatrics</option>
-  </select>
-  <select id="item">
-    <option>Surgical Gloves (box)</option>
-    <option>Syringes 5 ml</option>
-    <option>Face Masks (box)</option>
-    <option>IV Cannula 20G</option>
-    <option>Gauze Pads (pack)</option>
-  </select>
-  <input id="qty" type="number" min="1" placeholder="Quantity">
-  <label><input id="urgent" type="checkbox"> Emergency</label>
-  <button onclick="addRequest()">Send Request</button>
+  <p id="loginNote"><a href="warehouse.html">Log in</a> to add or close requests.</p>
+  <div id="form" hidden>
+    <select id="dept">
+      <option>Emergency Room</option>
+      <option>ICU</option>
+      <option>Surgery</option>
+      <option>Pediatrics</option>
+    </select>
+    <select id="item">
+      <option>Surgical Gloves (box)</option>
+      <option>Syringes 5 ml</option>
+      <option>Face Masks (box)</option>
+      <option>IV Cannula 20G</option>
+      <option>Gauze Pads (pack)</option>
+    </select>
+    <input id="qty" type="number" min="1" placeholder="Quantity">
+    <label><input id="urgent" type="checkbox"> Emergency</label>
+    <button onclick="addRequest()">Send Request</button>
+  </div>
   <p id="message"></p>
   <table>
     <thead>
@@ -46,53 +49,80 @@
   </table>
 </main>
 <script>
-  let requests = [];
-  try {
-    requests = JSON.parse(localStorage.getItem("shiRequests")) || [];
-  } catch (e) {}
+  const API = "https://gewvbdfqtzspylkvgton.supabase.co/rest/v1/requests";
+  const KEY = "sb_publishable_CHkDnKY-jxkMXmQHLQRJjA_eOAG-KJ1";
+  let token = null;
+  try { token = sessionStorage.getItem("shiToken"); } catch (e) {}
 
   function el(id) { return document.getElementById(id); }
+  function say(text) { el("message").textContent = text; }
 
-  function save() {
+  async function call(url, options) {
+    options = options || {};
+    options.headers = { apikey: KEY, "Content-Type": "application/json" };
+    if (token) options.headers.Authorization = "Bearer " + token;
+    const response = await fetch(url, options);
+    if (response.status === 401 && token) {
+      token = null;
+      try { sessionStorage.removeItem("shiToken"); } catch (e) {}
+      el("form").hidden = true;
+      el("loginNote").hidden = false;
+      throw new Error("please log in again");
+    }
+    if (!response.ok) throw new Error("error " + response.status);
+    return response;
+  }
+
+  async function load() {
+    el("form").hidden = !token;
+    el("loginNote").hidden = !!token;
     try {
-      localStorage.setItem("shiRequests", JSON.stringify(requests));
+      const list = await (await call(API + "?select=*&order=id")).json();
+      el("rows").textContent = "";
+      list.forEach(function (r) {
+        const row = el("rows").insertRow();
+        [r.dept, r.item, r.qty, r.urgent ? "Emergency" : "Normal"].forEach(function (v) {
+          row.insertCell().textContent = v;
+        });
+        const cell = row.insertCell();
+        if (token) {
+          const done = document.createElement("button");
+          done.textContent = "Done";
+          done.onclick = async function () {
+            try {
+              await call(API + "?id=eq." + r.id, { method: "DELETE" });
+              say("Request closed.");
+              load();
+            } catch (e) { say("Failed: " + e.message); }
+          };
+          cell.appendChild(done);
+        }
+        if (r.urgent) row.className = "urgent";
+      });
     } catch (e) {
-      el("message").textContent = "Could not save on this device.";
+      say("Could not load: " + e.message);
     }
   }
 
-  function show() {
-    el("rows").textContent = "";
-    requests.forEach(function (r, i) {
-      const row = el("rows").insertRow();
-      [r.dept, r.item, r.qty, r.urgent ? "Emergency" : "Normal"].forEach(function (v) {
-        row.insertCell().textContent = v;
-      });
-      const done = document.createElement("button");
-      done.textContent = "Done";
-      done.onclick = function () {
-        requests.splice(i, 1);
-        save();
-        show();
-      };
-      row.insertCell().appendChild(done);
-      if (r.urgent) row.className = "urgent";
-    });
-  }
-
-  function addRequest() {
+  async function addRequest() {
     const qty = Number(el("qty").value);
     if (!Number.isInteger(qty) || qty <= 0) {
-      el("message").textContent = "Enter a whole number above 0.";
+      say("Enter a whole number above 0.");
       return;
     }
-    requests.push({ dept: el("dept").value, item: el("item").value, qty: qty, urgent: el("urgent").checked });
-    el("message").textContent = "Request added.";
-    save();
-    show();
+    try {
+      await call(API, {
+        method: "POST",
+        body: JSON.stringify({ dept: el("dept").value, item: el("item").value, qty: qty, urgent: el("urgent").checked })
+      });
+      el("qty").value = "";
+      el("urgent").checked = false;
+      say("Request added.");
+      load();
+    } catch (e) { say("Failed: " + e.message); }
   }
 
-  show();
+  window.addEventListener("pageshow", load);
 </script>
 </body>
 </html>
