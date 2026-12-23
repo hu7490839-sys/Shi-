@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHI - Central Warehouse</title>
+<style>
+  body { margin: 0; font-family: -apple-system, Arial, sans-serif; background: #f2f6f8; color: #17313b; }
+  header { background: #0b6e75; color: white; padding: 24px; }
+  header a { color: white; }
+  main { max-width: 900px; margin: auto; padding: 20px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dde8ea; }
+  .low { background: #fde2e2; color: #a11212; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">← Home</a>
+  <h1>Central Warehouse</h1>
+</header>
+<main>
+  <p>Demo data. Red rows are low stock.</p>
+  <table>
+    <thead>
+      <tr><th>Item</th><th>Quantity</th><th>Minimum</th><th>Expiry Date</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script>
+  const items = [
+    ["Surgical Gloves (box)", 250, 100, "2028-03-01"],
+    ["Syringes 5 ml", 80, 200, "2027-11-15"],
+    ["Face Masks (box)", 40, 50, "2027-08-30"],
+    ["IV Cannula 20G", 500, 150, "2028-01-20"],
+    ["Gauze Pads (pack)", 300, 100, "2027-02-10"]
+  ];
+  items.forEach(function ([name, qty, min, expiry]) {
+    const row = document.getElementById("rows").insertRow();
+    [name, qty, min, expiry].forEach(function (value) {
+      row.insertCell().textContent = value;
+    });
+    if (qty <= min) row.className = "low";
+  });
+</script>
+</body>
+</html>
