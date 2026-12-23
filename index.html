@@ -27,14 +27,14 @@
     <div class="card">Total Items<strong id="total">-</strong></div>
     <div class="card">Low Stock<strong id="low">-</strong></div>
     <div class="card">Expiring Soon (90 days)<strong id="expiring">-</strong></div>
-    <div class="card">Emergency Requests<strong>2</strong></div>
+    <div class="card">Emergency Requests<strong id="emergency">-</strong></div>
   </div>
   <h2>Main Sections</h2>
   <div class="grid">
     <button class="card" onclick="location.href='warehouse.html'">Central Warehouse</button>
-    <button class="card">Hospital Departments</button>
-    <button class="card">Stock In / Out</button>
-    <button class="card">Replenishment Requests</button>
+    <button class="card" onclick="document.getElementById('message').textContent='Hospital Departments is under construction'">Hospital Departments</button>
+    <button class="card" onclick="location.href='warehouse.html'">Stock In / Out</button>
+    <button class="card" onclick="location.href='requests.html'">Replenishment Requests</button>
   </div>
   <p id="message"></p>
 </main>
@@ -47,32 +47,27 @@
     ["Gauze Pads (pack)", 300, 100, "2027-02-10"]
   ];
 
-  function showStats() {
-    let items = defaults;
+  function read(key, fallback) {
     try {
-      items = JSON.parse(localStorage.getItem("shiItems")) || defaults;
-    } catch (e) {}
+      return JSON.parse(localStorage.getItem(key)) || fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function showStats() {
+    const items = read("shiItems", defaults);
+    const requests = read("shiRequests", []);
     const limit = Date.now() + 90 * 24 * 60 * 60 * 1000;
     document.getElementById("total").textContent = items.length;
     document.getElementById("low").textContent =
       items.filter(function (i) { return i[1] <= i[2]; }).length;
     document.getElementById("expiring").textContent =
       items.filter(function (i) { return new Date(i[3]).getTime() <= limit; }).length;
+    document.getElementById("emergency").textContent =
+      requests.filter(function (r) { return r.urgent; }).length;
   }
   window.addEventListener("pageshow", showStats);
-
-  document.querySelectorAll("button").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      if (btn.textContent === "Stock In / Out") {
-        location.href = "warehouse.html";
-        return;
-      }
-      if (btn.textContent !== "Central Warehouse") {
-        document.getElementById("message").textContent =
-          btn.textContent + " is under construction";
-      }
-    });
-  });
 </script>
 </body>
 </html>
