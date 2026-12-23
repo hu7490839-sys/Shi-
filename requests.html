@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHI - Replenishment Requests</title>
+<style>
+  body { margin: 0; font-family: -apple-system, Arial, sans-serif; background: #f2f6f8; color: #17313b; }
+  header { background: #0b6e75; color: white; padding: 24px; }
+  header a { color: white; }
+  main { max-width: 900px; margin: auto; padding: 20px; overflow-x: auto; }
+  select, input, button { font-size: 17px; padding: 10px; margin: 0 6px 10px 0; }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dde8ea; }
+  .urgent { background: #fde2e2; color: #a11212; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">← Home</a>
+  <h1>Replenishment Requests</h1>
+</header>
+<main>
+  <select id="dept">
+    <option>Emergency Room</option>
+    <option>ICU</option>
+    <option>Surgery</option>
+    <option>Pediatrics</option>
+  </select>
+  <select id="item">
+    <option>Surgical Gloves (box)</option>
+    <option>Syringes 5 ml</option>
+    <option>Face Masks (box)</option>
+    <option>IV Cannula 20G</option>
+    <option>Gauze Pads (pack)</option>
+  </select>
+  <input id="qty" type="number" min="1" placeholder="Quantity">
+  <label><input id="urgent" type="checkbox"> Emergency</label>
+  <button onclick="addRequest()">Send Request</button>
+  <p id="message"></p>
+  <table>
+    <thead>
+      <tr><th>Department</th><th>Item</th><th>Quantity</th><th>Type</th><th>Action</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script>
+  let requests = [];
+  try {
+    requests = JSON.parse(localStorage.getItem("shiRequests")) || [];
+  } catch (e) {}
+
+  function el(id) { return document.getElementById(id); }
+
+  function save() {
+    try {
+      localStorage.setItem("shiRequests", JSON.stringify(requests));
+    } catch (e) {
+      el("message").textContent = "Could not save on this device.";
+    }
+  }
+
+  function show() {
+    el("rows").textContent = "";
+    requests.forEach(function (r, i) {
+      const row = el("rows").insertRow();
+      [r.dept, r.item, r.qty, r.urgent ? "Emergency" : "Normal"].forEach(function (v) {
+        row.insertCell().textContent = v;
+      });
+      const done = document.createElement("button");
+      done.textContent = "Done";
+      done.onclick = function () {
+        requests.splice(i, 1);
+        save();
+        show();
+      };
+      row.insertCell().appendChild(done);
+      if (r.urgent) row.className = "urgent";
+    });
+  }
+
+  function addRequest() {
+    const qty = Number(el("qty").value);
+    if (!Number.isInteger(qty) || qty <= 0) {
+      el("message").textContent = "Enter a whole number above 0.";
+      return;
+    }
+    requests.push({ dept: el("dept").value, item: el("item").value, qty: qty, urgent: el("urgent").checked });
+    el("message").textContent = "Request added.";
+    save();
+    show();
+  }
+
+  show();
+</script>
+</body>
+</html>
