@@ -9,6 +9,7 @@
   header { background: #0b6e75; color: white; padding: 24px; }
   header a { color: white; }
   main { max-width: 900px; margin: auto; padding: 20px; overflow-x: auto; }
+  select, input, button { font-size: 17px; padding: 10px; margin: 0 6px 10px 0; }
   table { width: 100%; border-collapse: collapse; background: white; }
   th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dde8ea; }
   .low { background: #fde2e2; color: #a11212; font-weight: bold; }
@@ -20,7 +21,12 @@
   <h1>Central Warehouse</h1>
 </header>
 <main>
-  <p>Demo data. Red rows are low stock.</p>
+  <p>Demo data, saved on this device only. Red rows are low stock.</p>
+  <select id="item"></select>
+  <input id="amount" type="number" min="1" placeholder="Quantity">
+  <button onclick="move(1)">Stock In</button>
+  <button onclick="move(-1)">Stock Out</button>
+  <p id="message"></p>
   <table>
     <thead>
       <tr><th>Item</th><th>Quantity</th><th>Minimum</th><th>Expiry Date</th></tr>
@@ -29,20 +35,57 @@
   </table>
 </main>
 <script>
-  const items = [
+  let items = [
     ["Surgical Gloves (box)", 250, 100, "2028-03-01"],
     ["Syringes 5 ml", 80, 200, "2027-11-15"],
     ["Face Masks (box)", 40, 50, "2027-08-30"],
     ["IV Cannula 20G", 500, 150, "2028-01-20"],
     ["Gauze Pads (pack)", 300, 100, "2027-02-10"]
   ];
-  items.forEach(function ([name, qty, min, expiry]) {
-    const row = document.getElementById("rows").insertRow();
-    [name, qty, min, expiry].forEach(function (value) {
-      row.insertCell().textContent = value;
-    });
-    if (qty <= min) row.className = "low";
+  try {
+    items = JSON.parse(localStorage.getItem("shiItems")) || items;
+  } catch (e) {}
+
+  const select = document.getElementById("item");
+  items.forEach(function (item, i) {
+    select.add(new Option(item[0], i));
   });
+
+  function show() {
+    const rows = document.getElementById("rows");
+    rows.textContent = "";
+    items.forEach(function (item) {
+      const row = rows.insertRow();
+      item.forEach(function (value) {
+        row.insertCell().textContent = value;
+      });
+      if (item[1] <= item[2]) row.className = "low";
+    });
+  }
+
+  function move(direction) {
+    const amount = Number(document.getElementById("amount").value);
+    const item = items[select.value];
+    const message = document.getElementById("message");
+    if (!Number.isInteger(amount) || amount <= 0) {
+      message.textContent = "Enter a whole number above 0.";
+      return;
+    }
+    if (direction < 0 && amount > item[1]) {
+      message.textContent = "Not enough stock.";
+      return;
+    }
+    item[1] += direction * amount;
+    message.textContent = "Updated: " + item[0];
+    try {
+      localStorage.setItem("shiItems", JSON.stringify(items));
+    } catch (e) {
+      message.textContent = "Updated, but could not save.";
+    }
+    show();
+  }
+
+  show();
 </script>
 </body>
 </html>
