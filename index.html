@@ -24,14 +24,14 @@
 <main>
   <h2>Overview (Demo Data)</h2>
   <div class="grid">
-    <div class="card">Total Items<strong>120</strong></div>
-    <div class="card">Low Stock<strong>8</strong></div>
-    <div class="card">Expiring Soon<strong>5</strong></div>
+    <div class="card">Total Items<strong id="total">-</strong></div>
+    <div class="card">Low Stock<strong id="low">-</strong></div>
+    <div class="card">Expiring Soon (90 days)<strong id="expiring">-</strong></div>
     <div class="card">Emergency Requests<strong>2</strong></div>
   </div>
   <h2>Main Sections</h2>
   <div class="grid">
-   <button class="card" onclick="location.href='warehouse.html'">Central Warehouse</button>
+    <button class="card" onclick="location.href='warehouse.html'">Central Warehouse</button>
     <button class="card">Hospital Departments</button>
     <button class="card">Stock In / Out</button>
     <button class="card">Replenishment Requests</button>
@@ -39,10 +39,38 @@
   <p id="message"></p>
 </main>
 <script>
+  const defaults = [
+    ["Surgical Gloves (box)", 250, 100, "2028-03-01"],
+    ["Syringes 5 ml", 80, 200, "2027-11-15"],
+    ["Face Masks (box)", 40, 50, "2027-08-30"],
+    ["IV Cannula 20G", 500, 150, "2028-01-20"],
+    ["Gauze Pads (pack)", 300, 100, "2027-02-10"]
+  ];
+
+  function showStats() {
+    let items = defaults;
+    try {
+      items = JSON.parse(localStorage.getItem("shiItems")) || defaults;
+    } catch (e) {}
+    const limit = Date.now() + 90 * 24 * 60 * 60 * 1000;
+    document.getElementById("total").textContent = items.length;
+    document.getElementById("low").textContent =
+      items.filter(function (i) { return i[1] <= i[2]; }).length;
+    document.getElementById("expiring").textContent =
+      items.filter(function (i) { return new Date(i[3]).getTime() <= limit; }).length;
+  }
+  window.addEventListener("pageshow", showStats);
+
   document.querySelectorAll("button").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.getElementById("message").textContent =
-        btn.textContent + " is under construction";
+      if (btn.textContent === "Stock In / Out") {
+        location.href = "warehouse.html";
+        return;
+      }
+      if (btn.textContent !== "Central Warehouse") {
+        document.getElementById("message").textContent =
+          btn.textContent + " is under construction";
+      }
     });
   });
 </script>
