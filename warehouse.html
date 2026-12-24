@@ -13,6 +13,7 @@
   table { width: 100%; border-collapse: collapse; background: white; }
   th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dde8ea; }
   .low { background: #fde2e2; color: #a11212; font-weight: bold; }
+  #reader { max-width: 400px; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -27,12 +28,14 @@
     <button onclick="login()">Log In</button>
   </div>
   <div id="stockBox" hidden>
+    <button onclick="scan()">Scan / Stop</button>
+    <div id="reader"></div>
     <select id="item"></select>
     <input id="amount" type="number" min="1" placeholder="Quantity">
     <button onclick="move(1)">Stock In</button>
     <button onclick="move(-1)">Stock Out</button>
     <button onclick="logout()">Log Out</button>
-        <a href="history.html">Movement History</a>
+    <a href="history.html">Movement History</a>
   </div>
   <p id="message"></p>
   <table>
@@ -42,10 +45,13 @@
     <tbody id="rows"></tbody>
   </table>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script>
   const URL_BASE = "https://gewvbdfqtzspylkvgton.supabase.co";
   const KEY = "sb_publishable_CHkDnKY-jxkMXmQHLQRJjA_eOAG-KJ1";
   let token = null;
+  let items = [];
+  let scanner = null;
   try { token = sessionStorage.getItem("shiToken"); } catch (e) {}
 
   function el(id) { return document.getElementById(id); }
@@ -65,6 +71,7 @@
     } catch (e) {}
     el("loginBox").hidden = !!value;
     el("stockBox").hidden = !value;
+    if (!value) stopScan();
   }
 
   async function load() {
@@ -76,7 +83,7 @@
         return load();
       }
       if (!response.ok) throw new Error("Error " + response.status);
-      const items = await response.json();
+      items = await response.json();
       const chosen = el("item").value;
       el("rows").textContent = "";
       el("item").textContent = "";
@@ -91,6 +98,34 @@
       if (chosen) el("item").value = chosen;
     } catch (error) {
       say("Could not load: " + error.message);
+    }
+  }
+
+  async function stopScan() {
+    if (!scanner) return;
+    const current = scanner;
+    scanner = null;
+    try {
+      await current.stop();
+      current.clear();
+    } catch (e) {}
+  }
+
+  async function scan() {
+    if (scanner) { stopScan(); return; }
+    try {
+      scanner = new Html5Qrcode("reader");
+      say("Point the camera at a code.");
+      await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, function (code) {
+        const found = items.find(function (i) { return i.code === code; });
+        if (!found) { say("Unknown code: " + code); return; }
+        el("item").value = found.id;
+        say("Selected: " + found.name);
+        stopScan();
+      });
+    } catch (e) {
+      scanner = null;
+      say("Camera not available. Allow camera access in Safari.");
     }
   }
 
