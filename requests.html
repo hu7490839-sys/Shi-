@@ -21,7 +21,7 @@
   <h1>Replenishment Requests</h1>
 </header>
 <main>
-  <p id="loginNote"><a href="warehouse.html">Log in</a> to add or close requests.</p>
+  <p id="loginNote"><a href="warehouse.html">Log in</a> to add or send requests.</p>
   <div id="form" hidden>
     <select id="dept">
       <option>Emergency Room</option>
@@ -49,19 +49,18 @@
   </table>
 </main>
 <script>
-  const API = "https://gewvbdfqtzspylkvgton.supabase.co/rest/v1/requests";
+  const API = "https://gewvbdfqtzspylkvgton.supabase.co/rest/v1/";
   const KEY = "sb_publishable_CHkDnKY-jxkMXmQHLQRJjA_eOAG-KJ1";
   let token = null;
-  try { token = sessionStorage.getItem("shiToken"); } catch (e) {}
 
   function el(id) { return document.getElementById(id); }
   function say(text) { el("message").textContent = text; }
 
-  async function call(url, options) {
+  async function call(path, options) {
     options = options || {};
     options.headers = { apikey: KEY, "Content-Type": "application/json" };
     if (token) options.headers.Authorization = "Bearer " + token;
-    const response = await fetch(url, options);
+    const response = await fetch(API + path, options);
     if (response.status === 401 && token) {
       token = null;
       try { sessionStorage.removeItem("shiToken"); } catch (e) {}
@@ -74,10 +73,17 @@
   }
 
   async function load() {
+    try { token = sessionStorage.getItem("shiToken"); } catch (e) {}
     el("form").hidden = !token;
     el("loginNote").hidden = !!token;
     try {
-      const list = await (await call(API + "?select=*&order=id")).json();
+      let role = "";
+      if (token) {
+        const me = await (await call("staff?select=role")).json();
+        role = me.length ? me[0].role : "";
+      }
+      const canSend = role === "admin" || role === "storekeeper";
+      const list = await (await call("requests?select=*&order=urgent.desc,id")).json();
       el("rows").textContent = "";
       list.forEach(function (r) {
         const row = el("rows").insertRow();
@@ -85,17 +91,20 @@
           row.insertCell().textContent = v;
         });
         const cell = row.insertCell();
-        if (token) {
-          const done = document.createElement("button");
-          done.textContent = "Done";
-          done.onclick = async function () {
+        if (canSend) {
+          const send = document.createElement("button");
+          send.textContent = "Send";
+          send.onclick = async function () {
+            send.disabled = true;
             try {
-              await call(API + "?id=eq." + r.id, { method: "DELETE" });
-              say("Request closed.");
-              load();
-            } catch (e) { say("Failed: " + e.message); }
+              await call("rpc/fulfill_request", { method: "POST", body: JSON.stringify({ p_id: r.id }) });
+              say("Sent to " + r.dept + ".");
+            } catch (e) {
+              say("Failed. Check the warehouse quantity.");
+            }
+            load();
           };
-          cell.appendChild(done);
+          cell.appendChild(send);
         }
         if (r.urgent) row.className = "urgent";
       });
@@ -111,7 +120,7 @@
       return;
     }
     try {
-      await call(API, {
+      await call("requests", {
         method: "POST",
         body: JSON.stringify({ dept: el("dept").value, item: el("item").value, qty: qty, urgent: el("urgent").checked })
       });
