@@ -26,11 +26,12 @@
     <option>Surgery</option>
     <option>Pediatrics</option>
   </select>
-  <p id="loginNote"><a href="warehouse.html">Log in</a> to transfer stock.</p>
+  <p id="loginNote"><a href="warehouse.html">Log in</a> to move stock.</p>
   <div id="form" hidden>
     <select id="item"></select>
     <input id="qty" type="number" min="1" placeholder="Quantity">
-    <button onclick="transfer()">Transfer from Warehouse</button>
+    <button onclick="move('transfer_stock')">Transfer from Warehouse</button>
+    <button onclick="move('use_stock')">Use in Department</button>
   </div>
   <p id="message"></p>
   <table>
@@ -86,22 +87,22 @@
     }
   }
 
-  async function transfer() {
+  async function move(action) {
     const qty = Number(el("qty").value);
     if (!Number.isInteger(qty) || qty <= 0) {
       say("Enter a whole number above 0.");
       return;
     }
     try {
-      await call("rpc/transfer_stock", {
+      await call("rpc/" + action, {
         method: "POST",
         body: JSON.stringify({ p_item: Number(el("item").value), p_dept: el("dept").value, p_qty: qty })
       });
       el("qty").value = "";
-      say("Transferred.");
+      say(action === "use_stock" ? "Used." : "Transferred.");
       load();
     } catch (e) {
-      say("Failed (" + e.message + "). Check the warehouse quantity.");
+      say("Failed (" + e.message + "). Check the available quantity.");
     }
   }
 
