@@ -20,18 +20,27 @@
   <h1>Hospital Departments</h1>
 </header>
 <main>
-  <select id="dept" onchange="load()">
+  <label>Department: <select id="dept" onchange="load()">
     <option>Emergency Room</option>
     <option>ICU</option>
     <option>Surgery</option>
     <option>Pediatrics</option>
-  </select>
+  </select></label>
   <p id="loginNote"><a href="warehouse.html">Log in</a> to move stock.</p>
   <div id="form" hidden>
     <select id="item"></select>
     <input id="qty" type="number" min="1" placeholder="Quantity">
     <button onclick="move('transfer_stock')">Transfer from Warehouse</button>
     <button onclick="move('use_stock')">Use in Department</button>
+    <p>
+      <label>Send to: <select id="to">
+        <option>Emergency Room</option>
+        <option selected>ICU</option>
+        <option>Surgery</option>
+        <option>Pediatrics</option>
+      </select></label>
+      <button onclick="move('move_between')">Transfer to Department</button>
+    </p>
   </div>
   <p id="message"></p>
   <table>
@@ -93,16 +102,24 @@
       say("Enter a whole number above 0.");
       return;
     }
+    const body = { p_item: Number(el("item").value), p_qty: qty };
+    if (action === "move_between") {
+      body.p_from = el("dept").value;
+      body.p_to = el("to").value;
+      if (body.p_from === body.p_to) {
+        say("Choose two different departments.");
+        return;
+      }
+    } else {
+      body.p_dept = el("dept").value;
+    }
     try {
-      await call("rpc/" + action, {
-        method: "POST",
-        body: JSON.stringify({ p_item: Number(el("item").value), p_dept: el("dept").value, p_qty: qty })
-      });
+      await call("rpc/" + action, { method: "POST", body: JSON.stringify(body) });
       el("qty").value = "";
-      say(action === "use_stock" ? "Used." : "Transferred.");
+      say("Done.");
       load();
     } catch (e) {
-      say("Failed (" + e.message + "). Check the available quantity.");
+      say("Failed (" + e.message + "). Check the quantity and your role.");
     }
   }
 
