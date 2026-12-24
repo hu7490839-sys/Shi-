@@ -92,7 +92,8 @@
         [item.name, item.quantity, item.minimum, item.expiry].forEach(function (v) {
           row.insertCell().textContent = v;
         });
-        if (item.quantity <= item.minimum) row.className = "low";
+                if (item.quantity <= item.minimum) row.className = "low";
+        if (new Date(item.expiry).getTime() <= Date.now() + 90 * 24 * 60 * 60 * 1000) { row.cells[3].style.background = "#ffe08a"; row.cells[3].textContent += " ⚠️"; }
         el("item").add(new Option(item.name, item.id));
       });
       if (chosen) el("item").value = chosen;
